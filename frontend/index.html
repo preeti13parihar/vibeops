@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibeOps — Natural Language DevOps</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #050709;
+  --surface: #0a0d12;
+  --surface2: #111520;
+  --surface3: #1a2030;
+  --border: #1e2535;
+  --border2: #2a3448;
+  --text: #e8edf5;
+  --text2: #8892a4;
+  --text3: #3d4a5e;
+  --green: #00d4aa;
+  --green2: #0a8c6d;
+  --green-glow: rgba(0,212,170,0.12);
+  --yellow: #f0b429;
+  --red: #f85149;
+  --blue: #58a6ff;
+  --purple: #a371f7;
+  --orange: #f0a030;
+}
+
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); }
+body { font-family: 'Inter', sans-serif; color: var(--text); }
+#root { width: 100%; height: 100%; }
+
+.app {
+  display: grid;
+  grid-template-rows: 56px 1fr 120px;
+  height: 100vh;
+}
+
+/* HEADER */
+.header {
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  gap: 16px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.logo-icon {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--green), #0066ff);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.logo-tag {
+  font-size: 10px;
+  font-family: 'Space Mono', monospace;
+  color: var(--green);
+  background: var(--green-glow);
+  border: 1px solid rgba(0,212,170,0.2);
+  padding: 2px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+}
+
+.header-spacer { flex: 1; }
+
+.kiro-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: rgba(88,166,255,0.08);
+  border: 1px solid rgba(88,166,255,0.2);
+  border-radius: 6px;
+  font-size: 11px;
+  font-family: 'Space Mono', monospace;
+  color: var(--blue);
+}
+
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-family: 'Space Mono', monospace;
+  color: var(--text2);
+}
+
+.status-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.status-dot.idle { background: var(--text3); }
+.status-dot.running { animation: blink 1s infinite; background: var(--yellow); }
+.status-dot.complete { background: var(--green); }
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* MAIN CONTENT */
+.main {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  overflow: hidden;
+}
+
+/* LEFT - EXECUTION AREA */
+.execution-area {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 20px;
+  gap: 16px;
+}
+
+.plan-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.plan-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text2);
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.understanding-box {
+  padding: 12px 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  border-left: 3px solid var(--green);
+}
+
+.understanding-label {
+  font-size: 9px;
+  font-family: 'Space Mono', monospace;
+  color: var(--green);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.understanding-text {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.steps-list::-webkit-scrollbar { width: 4px; }
+.steps-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* STEP CARD */
+.step-card {
+  padding: 14px 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  transition: all 0.3s;
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.step-card.pending { opacity: 0.5; }
+.step-card.approval { border-color: var(--yellow); background: rgba(240,180,41,0.04); }
+.step-card.executing { border-color: var(--blue); background: rgba(88,166,255,0.04); }
+.step-card.complete { border-color: var(--green2); background: rgba(0,212,170,0.03); }
+
+.step-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.step-emoji { font-size: 18px; }
+
+.step-info { flex: 1; }
+
+.step-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.step-reason {
+  font-size: 11px;
+  color: var(--text2);
+  font-family: 'Space Mono', monospace;
+}
+
+.step-badge {
+  font-size: 9px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.step-badge.read { background: rgba(0,212,170,0.1); color: var(--green); border: 1px solid rgba(0,212,170,0.2); }
+.step-badge.write { background: rgba(240,180,41,0.1); color: var(--yellow); border: 1px solid rgba(240,180,41,0.2); }
+.step-badge.execute { background: rgba(248,81,73,0.1); color: var(--red); border: 1px solid rgba(248,81,73,0.2); }
+
+.step-status {
+  font-size: 11px;
+  color: var(--text3);
+  font-family: 'Space Mono', monospace;
+}
+
+.step-status.running { color: var(--blue); }
+.step-status.complete { color: var(--green); }
+.step-status.approval { color: var(--yellow); }
+
+/* APPROVAL PANEL */
+.approval-panel {
+  padding: 12px 14px;
+  background: rgba(240,180,41,0.06);
+  border: 1px solid rgba(240,180,41,0.2);
+  border-radius: 8px;
+  margin-top: 10px;
+}
+
+.approval-warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--yellow);
+  font-family: 'Space Mono', monospace;
+  margin-bottom: 10px;
+}
+
+.approval-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.approve-btn {
+  flex: 1;
+  padding: 8px;
+  background: var(--green);
+  color: #000;
+  border: none;
+  border-radius: 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.approve-btn:hover { background: #00f0c0; }
+
+.reject-btn {
+  padding: 8px 16px;
+  background: transparent;
+  color: var(--red);
+  border: 1px solid rgba(248,81,73,0.3);
+  border-radius: 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.reject-btn:hover { background: rgba(248,81,73,0.08); }
+
+/* RESULT BOX */
+.result-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--surface3);
+  border-radius: 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--text2);
+  line-height: 1.6;
+}
+
+.result-key { color: var(--text3); }
+.result-value { color: var(--text); }
+.result-alert { color: var(--red); }
+.result-good { color: var(--green); }
+
+/* PROGRESS BAR */
+.progress-bar {
+  height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--blue);
+  border-radius: 1px;
+  animation: progressAnim 1.5s ease-in-out infinite;
+}
+
+@keyframes progressAnim {
+  0% { width: 0%; margin-left: 0%; }
+  50% { width: 60%; margin-left: 20%; }
+  100% { width: 0%; margin-left: 100%; }
+}
+
+/* RIGHT - ACTIVITY LOG */
+.activity-panel {
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-title {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'Space Mono', monospace;
+  color: var(--text2);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.event-count {
+  font-size: 10px;
+  font-family: 'Space Mono', monospace;
+  color: var(--text3);
+  padding: 2px 8px;
+  background: var(--surface2);
+  border-radius: 10px;
+}
+
+.activity-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.activity-list::-webkit-scrollbar { width: 3px; }
+.activity-list::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.activity-event {
+  padding: 8px 10px;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  border: 1px solid transparent;
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.activity-event.thinking { background: rgba(163,113,247,0.05); border-color: rgba(163,113,247,0.1); }
+.activity-event.plan { background: rgba(0,212,170,0.05); border-color: rgba(0,212,170,0.1); }
+.activity-event.approval_required { background: rgba(240,180,41,0.05); border-color: rgba(240,180,41,0.15); }
+.activity-event.executing { background: rgba(88,166,255,0.05); border-color: rgba(88,166,255,0.1); }
+.activity-event.action_complete { background: rgba(0,212,170,0.04); border-color: rgba(0,212,170,0.08); }
+.activity-event.complete { background: rgba(0,212,170,0.08); border-color: rgba(0,212,170,0.2); }
+
+.event-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.event-badge {
+  font-size: 8px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.event-badge.thinking { background: rgba(163,113,247,0.15); color: var(--purple); }
+.event-badge.plan { background: rgba(0,212,170,0.15); color: var(--green); }
+.event-badge.approval_required { background: rgba(240,180,41,0.15); color: var(--yellow); }
+.event-badge.executing { background: rgba(88,166,255,0.15); color: var(--blue); }
+.event-badge.action_complete { background: rgba(0,212,170,0.1); color: var(--green); }
+.event-badge.complete { background: rgba(0,212,170,0.2); color: var(--green); }
+
+.event-time {
+  font-size: 9px;
+  font-family: 'Space Mono', monospace;
+  color: var(--text3);
+  margin-left: auto;
+}
+
+.event-text {
+  font-size: 10px;
+  color: var(--text2);
+  font-family: 'Space Mono', monospace;
+  line-height: 1.4;
+}
+
+/* FINAL RESULT */
+.final-result {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface2);
+}
+
+.final-label {
+  font-size: 9px;
+  font-family: 'Space Mono', monospace;
+  color: var(--green);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.final-text {
+  font-size: 11px;
+  color: var(--text);
+  font-family: 'Space Mono', monospace;
+  line-height: 1.4;
+}
+
+/* EMPTY STATE */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 12px;
+  color: var(--text3);
+}
+
+.empty-icon { font-size: 48px; opacity: 0.3; }
+.empty-title { font-size: 16px; font-weight: 600; color: var(--text2); }
+.empty-subtitle { font-size: 12px; font-family: 'Space Mono', monospace; text-align: center; max-width: 300px; line-height: 1.5; }
+
+.example-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.example-chip {
+  padding: 5px 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  font-size: 11px;
+  font-family: 'Space Mono', monospace;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.example-chip:hover {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--green-glow);
+}
+
+/* INPUT AREA */
+.input-area {
+  padding: 16px 24px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.input-wrapper {
+  flex: 1;
+  position: relative;
+}
+
+.input-label {
+  font-size: 9px;
+  font-family: 'Space Mono', monospace;
+  color: var(--text3);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.vibe-input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  resize: none;
+  height: 52px;
+  line-height: 1.4;
+}
+
+.vibe-input:focus { border-color: var(--green); }
+.vibe-input::placeholder { color: var(--text3); }
+
+.run-btn {
+  height: 52px;
+  padding: 0 24px;
+  background: var(--green);
+  color: #000;
+  border: none;
+  border-radius: 10px;
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  letter-spacing: 0.05em;
+}
+
+.run-btn:hover { background: #00f0c0; transform: translateY(-1px); }
+.run-btn:disabled { background: var(--surface3); color: var(--text3); cursor: not-allowed; transform: none; }
+
+.clear-btn {
+  height: 52px;
+  padding: 0 16px;
+  background: transparent;
+  color: var(--text2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.clear-btn:hover { border-color: var(--text2); color: var(--text); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+const API_BASE = 'http://localhost:8001';
+
+const formatTime = (ts) => {
+  const d = new Date(ts * 1000);
+  return d.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+};
+
+const RISK_COLORS = { read: 'read', write: 'write', execute: 'execute' };
+
+function ResultDisplay({ result }) {
+  if (!result) return null;
+  return (
+    <div className="result-box">
+      {Object.entries(result).map(([key, value]) => {
+        const isAlert = key === 'alert' || (typeof value === 'string' && (value.includes('critical') || value.includes('error')));
+        const isGood = key === 'status' && (value === 'healthy' || value === 'complete' || value.includes('success'));
+        return (
+          <div key={key}>
+            <span className="result-key">{key}: </span>
+            <span className={isAlert ? 'result-alert' : isGood ? 'result-good' : 'result-value'}>
+              {typeof value === 'object' ? JSON.stringify(value) : String(value)}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function StepCard({ step, status, result, onApprove, onReject, stepIndex }) {
+  const isApproval = status === 'approval';
+  const isExecuting = status === 'executing';
+  const isComplete = status === 'complete';
+  const isPending = status === 'pending';
+
+  return (
+    <div className={`step-card ${status || 'pending'}`}>
+      <div className="step-header">
+        <div className="step-emoji">{step.emoji || '⚡'}</div>
+        <div className="step-info">
+          <div className="step-name">{step.description || step.action}</div>
+          <div className="step-reason">{step.reason}</div>
+        </div>
+        <span className={`step-badge ${step.risk || 'read'}`}>{step.risk || 'read'}</span>
+        <div className={`step-status ${status}`}>
+          {isPending && '○ waiting'}
+          {isApproval && '⚠ approval needed'}
+          {isExecuting && '▶ running'}
+          {isComplete && '✓ done'}
+        </div>
+      </div>
+
+      {isApproval && (
+        <div className="approval-panel">
+          <div className="approval-warning">
+            ⚠ This action requires your approval before executing
+            {!step.reversible && ' — NOT reversible'}
+          </div>
+          <div className="approval-actions">
+            <button className="approve-btn" onClick={() => onApprove(stepIndex)}>
+              ✓ APPROVE & EXECUTE
+            </button>
+            <button className="reject-btn" onClick={() => onReject(stepIndex)}>
+              ✗ SKIP
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isExecuting && (
+        <div className="progress-bar">
+          <div className="progress-fill" />
+        </div>
+      )}
+
+      {isComplete && result && <ResultDisplay result={result} />}
+    </div>
+  );
+}
+
+function ActivityEvent({ event }) {
+  const type = event.type;
+  let text = '';
+
+  if (type === 'thinking') text = event.data.message;
+  else if (type === 'plan') text = `${event.data.steps?.length} actions planned — ${event.data.summary}`;
+  else if (type === 'approval_required') text = `${event.data.emoji} ${event.data.action} requires approval`;
+  else if (type === 'executing') text = `${event.data.emoji} Running ${event.data.action} (${event.data.step_number}/${event.data.total_steps})`;
+  else if (type === 'action_complete') text = `${event.data.emoji} ${event.data.action} complete`;
+  else if (type === 'complete') text = `Pipeline done — ${event.data.steps_executed} actions executed`;
+
+  if (!text) return null;
+
+  return (
+    <div className={`activity-event ${type}`}>
+      <div className="event-header">
+        <span className={`event-badge ${type}`}>{type.replace('_', ' ')}</span>
+        <span className="event-time">{formatTime(event.timestamp)}</span>
+      </div>
+      <div className="event-text">{text}</div>
+    </div>
+  );
+}
+
+const EXAMPLES = [
+  "Why is my API slow?",
+  "Deploy latest to staging",
+  "Roll back production",
+  "Payment service is crashing",
+  "Check system health",
+];
+
+function App() {
+  const [command, setCommand] = useState('');
+  const [running, setRunning] = useState(false);
+  const [steps, setSteps] = useState([]);
+  const [stepStatuses, setStepStatuses] = useState({});
+  const [stepResults, setStepResults] = useState({});
+  const [events, setEvents] = useState([]);
+  const [understanding, setUnderstanding] = useState('');
+  const [finalOutput, setFinalOutput] = useState('');
+  const [status, setStatus] = useState('idle');
+  const activityRef = useRef(null);
+  const approvalResolvers = useRef({});
+
+  useEffect(() => {
+    if (activityRef.current) {
+      activityRef.current.scrollTop = activityRef.current.scrollHeight;
+    }
+  }, [events]);
+
+  const handleApprove = useCallback((stepIndex) => {
+    setStepStatuses(prev => ({ ...prev, [stepIndex]: 'executing' }));
+    if (approvalResolvers.current[stepIndex]) {
+      approvalResolvers.current[stepIndex]('approved');
+    }
+  }, []);
+
+  const handleReject = useCallback((stepIndex) => {
+    setStepStatuses(prev => ({ ...prev, [stepIndex]: 'pending' }));
+    if (approvalResolvers.current[stepIndex]) {
+      approvalResolvers.current[stepIndex]('rejected');
+    }
+  }, []);
+
+  const runCommand = async () => {
+    if (!command.trim() || running) return;
+    setRunning(true);
+    setStatus('running');
+    setSteps([]);
+    setStepStatuses({});
+    setStepResults({});
+    setEvents([]);
+    setUnderstanding('');
+    setFinalOutput('');
+
+    try {
+      const response = await fetch(`${API_BASE}/run`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command }),
+      });
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const text = decoder.decode(value);
+        const lines = text.split('\n').filter(l => l.startsWith('data: '));
+
+        for (const line of lines) {
+          try {
+            const event = JSON.parse(line.slice(6));
+            setEvents(prev => [...prev, event]);
+
+            if (event.type === 'plan') {
+              setUnderstanding(event.data.understanding || '');
+              const planSteps = event.data.steps.map((s, i) => ({
+                ...s,
+                ...{
+                  description: s.action?.replace(/_/g, ' '),
+                  emoji: getEmoji(s.action),
+                  risk: getRisk(s.action),
+                  reversible: getReversible(s.action),
+                },
+                index: i
+              }));
+              setSteps(planSteps);
+              const initialStatuses = {};
+              planSteps.forEach((_, i) => { initialStatuses[i] = 'pending'; });
+              setStepStatuses(initialStatuses);
+            }
+
+            else if (event.type === 'approval_required') {
+              const idx = event.data.step_index;
+              setStepStatuses(prev => ({ ...prev, [idx]: 'approval' }));
+              setSteps(prev => prev.map((s, i) => i === idx ? {
+                ...s,
+                emoji: event.data.emoji || s.emoji,
+                description: event.data.description || s.description,
+                reason: event.data.reason || s.reason,
+                risk: event.data.risk || s.risk,
+                reversible: event.data.reversible,
+              } : s));
+            }
+
+            else if (event.type === 'executing') {
+              const idx = event.data.step_index;
+              setStepStatuses(prev => ({ ...prev, [idx]: 'executing' }));
+            }
+
+            else if (event.type === 'action_complete') {
+              const idx = event.data.step_index;
+              setStepStatuses(prev => ({ ...prev, [idx]: 'complete' }));
+              setStepResults(prev => ({ ...prev, [idx]: event.data.result }));
+            }
+
+            else if (event.type === 'complete') {
+              setFinalOutput(event.data.summary || 'All actions completed');
+              setStatus('complete');
+            }
+
+          } catch {}
+        }
+      }
+    } catch (err) {
+      setEvents(prev => [...prev, {
+        type: 'error',
+        data: { error: err.message || 'Connection failed. Make sure the backend is running on port 8001.' },
+        timestamp: Date.now() / 1000
+      }]);
+      setStatus('idle');
+    }
+
+    setRunning(false);
+  };
+
+  const clearAll = () => {
+    setSteps([]); setStepStatuses({}); setStepResults({});
+    setEvents([]); setUnderstanding(''); setFinalOutput('');
+    setStatus('idle'); setCommand('');
+  };
+
+  const handleKey = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      runCommand();
+    }
+  };
+
+  return (
+    <div className="app">
+      {/* HEADER */}
+      <div className="header">
+        <div className="logo">
+          <div className="logo-icon">⚡</div>
+          VibeOps
+          <span className="logo-tag">POWERED BY KIRO</span>
+        </div>
+        <div className="header-spacer" />
+        <div className="kiro-badge">🔧 Amazon Kiro · Gemini 3.5 Flash</div>
+        <div className="status-indicator">
+          <div className={`status-dot ${status}`} />
+          {status === 'idle' ? 'READY' : status === 'running' ? 'EXECUTING' : 'COMPLETE'}
+        </div>
+      </div>
+
+      {/* MAIN */}
+      <div className="main">
+        {/* LEFT */}
+        <div className="execution-area">
+          {steps.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-icon">⚡</div>
+              <div className="empty-title">Natural Language DevOps</div>
+              <div className="empty-subtitle">
+                Type what you want in plain English. VibeOps plans the actions, shows you what it will do, and asks for approval before anything irreversible executes.
+              </div>
+              <div className="example-chips">
+                {EXAMPLES.map(ex => (
+                  <div key={ex} className="example-chip" onClick={() => setCommand(ex)}>
+                    {ex}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <>
+              {understanding && (
+                <div className="understanding-box">
+                  <div className="understanding-label">Understanding</div>
+                  <div className="understanding-text">{understanding}</div>
+                </div>
+              )}
+              <div className="plan-header">
+                <div className="plan-title">Execution Plan — {steps.length} actions</div>
+              </div>
+              <div className="steps-list">
+                {steps.map((step, i) => (
+                  <StepCard
+                    key={i}
+                    step={step}
+                    status={stepStatuses[i]}
+                    result={stepResults[i]}
+                    onApprove={handleApprove}
+                    onReject={handleReject}
+                    stepIndex={i}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* RIGHT - ACTIVITY */}
+        <div className="activity-panel">
+          <div className="panel-header">
+            <div className="panel-title">Activity Log</div>
+            <div className="event-count">{events.length} events</div>
+          </div>
+          <div className="activity-list" ref={activityRef}>
+            {events.map((ev, i) => <ActivityEvent key={i} event={ev} />)}
+          </div>
+          {finalOutput && (
+            <div className="final-result">
+              <div className="final-label">✓ Completed</div>
+              <div className="final-text">{finalOutput}</div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* INPUT */}
+      <div className="input-area">
+        <div className="input-wrapper">
+          <div className="input-label">What do you want to do?</div>
+          <textarea
+            className="vibe-input"
+            value={command}
+            onChange={e => setCommand(e.target.value)}
+            onKeyDown={handleKey}
+            placeholder="Why is my API slow? · Deploy to staging · Roll back production · Restart payment service..."
+            disabled={running}
+          />
+        </div>
+        <button className="clear-btn" onClick={clearAll}>CLEAR</button>
+        <button className="run-btn" onClick={runCommand} disabled={running || !command.trim()}>
+          {running ? '⟳ RUNNING' : '▶ RUN'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Helper functions
+function getEmoji(action) {
+  const map = {
+    check_api_health: '🔍', analyze_logs: '📋', check_cpu_memory: '📊',
+    scale_service: '⚡', deploy_commit: '🚀', rollback_deployment: '⏪',
+    restart_service: '🔄', update_env_var: '🔧', run_database_migration: '🗄️',
+    flush_cache: '🧹', open_firewall_port: '🔓', delete_old_logs: '🗑️',
+  };
+  return map[action] || '⚙️';
+}
+
+function getRisk(action) {
+  const reads = ['check_api_health', 'analyze_logs', 'check_cpu_memory'];
+  const executes = ['run_database_migration', 'flush_cache', 'delete_old_logs', 'open_firewall_port'];
+  if (reads.includes(action)) return 'read';
+  if (executes.includes(action)) return 'execute';
+  return 'write';
+}
+
+function getReversible(action) {
+  const irreversible = ['run_database_migration', 'delete_old_logs'];
+  return !irreversible.includes(action);
+}
+
+ReactDOM.render(<App />, document.getElementById('root'));
+</script>
+</body>
+</html>
